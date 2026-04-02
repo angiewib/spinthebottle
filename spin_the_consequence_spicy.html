@@ -1,0 +1,495 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #app {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a0533 0%, #0d1f4a 50%, #0a2e1a 100%);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+  .screen { width: 100%; max-width: 480px; padding: 1.5rem 1rem; min-height: 100vh; display: flex; flex-direction: column; }
+  .screen.hidden { display: none !important; }
+  .game-title {
+    text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem;
+    background: linear-gradient(90deg, #ff6bde, #ffdd57, #57eaff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .game-subtitle { text-align: center; font-size: 0.85rem; color: rgba(255,255,255,0.55); margin-bottom: 1.5rem; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 0.75rem; }
+  .input-row input {
+    flex: 1; background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.2);
+    border-radius: 14px; padding: 0.65rem 1rem; color: white; font-size: 1rem; outline: none; transition: border-color 0.2s;
+  }
+  .input-row input::placeholder { color: rgba(255,255,255,0.35); }
+  .input-row input:focus { border-color: rgba(255,150,255,0.6); }
+  .btn-add {
+    background: linear-gradient(135deg, #c45cff, #7c3aed); border: none; border-radius: 14px;
+    width: 48px; height: 48px; font-size: 1.5rem; color: white; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; transition: transform 0.15s;
+  }
+  .btn-add:active { transform: scale(0.92); }
+  .chips-wrap {
+    display: flex; flex-wrap: wrap; gap: 8px; min-height: 60px;
+    background: rgba(255,255,255,0.05); border-radius: 16px; padding: 0.75rem; margin-bottom: 1rem;
+  }
+  .chip {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50px; padding: 0.35rem 0.85rem 0.35rem 0.75rem; font-size: 0.9rem; color: white;
+    display: flex; align-items: center; gap: 6px; animation: chipPop 0.2s ease;
+  }
+  @keyframes chipPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .chip-x { cursor: pointer; opacity: 0.6; font-size: 0.8rem; padding: 2px; }
+  .chip-x:hover { opacity: 1; }
+  .count-hint { font-size: 0.8rem; color: rgba(255,255,255,0.45); text-align: center; margin-bottom: 1rem; }
+  .count-hint span { color: #ffdd57; font-weight: 600; }
+  .savage-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,80,80,0.1); border: 1px solid rgba(255,80,80,0.25);
+    border-radius: 14px; padding: 0.75rem 1rem; margin-bottom: 1rem; cursor: pointer;
+  }
+  .savage-label { font-size: 0.9rem; font-weight: 500; }
+  .savage-badge { font-size: 0.7rem; color: rgba(255,120,120,0.8); }
+  .toggle { width: 44px; height: 24px; background: rgba(255,255,255,0.15); border-radius: 12px; position: relative; transition: background 0.25s; flex-shrink: 0; }
+  .toggle.on { background: linear-gradient(90deg, #ff4545, #ff8c00); }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: white; border-radius: 50%; transition: left 0.25s; }
+  .toggle.on::after { left: 23px; }
+  .btn-play {
+    background: linear-gradient(135deg, #ff6bde, #c45cff); border: none; border-radius: 18px;
+    padding: 1rem; font-size: 1.15rem; font-weight: 700; color: white; cursor: pointer; width: 100%;
+    letter-spacing: 0.5px; transition: transform 0.15s, box-shadow 0.15s; margin-top: auto;
+  }
+  .btn-play:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,92,255,0.4); }
+  .btn-play:active { transform: scale(0.97); }
+  .btn-play:disabled { opacity: 0.35; cursor: default; transform: none; box-shadow: none; }
+  #gameScreen { justify-content: space-between; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .btn-back { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 0.4rem 0.8rem; color: rgba(255,255,255,0.7); font-size: 0.85rem; cursor: pointer; }
+  .round-badge { font-size: 0.8rem; color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.08); border-radius: 50px; padding: 0.3rem 0.75rem; }
+  .round-badge span { color: #ffdd57; font-weight: 600; }
+  .spin-area { display: flex; flex-direction: column; align-items: center; flex: 1; justify-content: center; gap: 1.25rem; }
+  .spinner-wrap { position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+  .spinner-ring { position: absolute; width: 200px; height: 200px; border-radius: 50%; border: 3px solid transparent; border-top-color: #ff6bde; border-right-color: #ffdd57; transition: opacity 0.3s; }
+  .spinner-ring.spinning { animation: spinRing 0.6s linear infinite; }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  .spinner-ring-2 { position: absolute; width: 170px; height: 170px; border-radius: 50%; border: 2px solid transparent; border-bottom-color: #57eaff; border-left-color: #c45cff; opacity: 0; transition: opacity 0.3s; }
+  .spinner-ring-2.spinning { opacity: 1; animation: spinRing2 0.4s linear infinite reverse; }
+  @keyframes spinRing2 { to { transform: rotate(360deg); } }
+  .spin-btn {
+    width: 140px; height: 140px; border-radius: 50%;
+    background: linear-gradient(135deg, #c45cff 0%, #7c3aed 100%);
+    border: none; color: white; font-size: 1.4rem; font-weight: 800; cursor: pointer;
+    position: relative; z-index: 2; transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 1px; box-shadow: 0 4px 20px rgba(196,92,255,0.4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .spin-btn:hover { transform: scale(1.05); box-shadow: 0 8px 30px rgba(196,92,255,0.6); }
+  .spin-btn:active { transform: scale(0.95); }
+  .spin-btn.spinning-state { animation: btnPulse 0.5s ease infinite alternate; cursor: default; }
+  @keyframes btnPulse { to { box-shadow: 0 8px 40px rgba(255,107,222,0.8); } }
+  .spin-icon { font-size: 2rem; }
+  .result-card {
+    background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 24px; padding: 1.25rem 1rem; width: 100%; max-width: 380px;
+    animation: resultPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: none;
+  }
+  .result-card.visible { display: block; }
+  @keyframes resultPop { from { transform: scale(0.7) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+  .result-names {
+    font-size: 1.6rem; font-weight: 800; text-align: center; margin-bottom: 0.25rem;
+    background: linear-gradient(90deg, #ff6bde, #ffdd57);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2;
+  }
+  .result-connector { font-size: 0.9rem; color: rgba(255,255,255,0.5); text-align: center; margin-bottom: 0.5rem; }
+  .result-divider { height: 1px; background: rgba(255,255,255,0.1); margin: 0.75rem 0; }
+  .category-tag {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; border-radius: 50px; padding: 0.25rem 0.75rem;
+    margin: 0 auto 0.5rem; text-align: center;
+  }
+  .action-text { font-size: 1.15rem; font-weight: 600; text-align: center; color: white; line-height: 1.35; }
+  .timer-wrap { display: none; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+  .timer-wrap.visible { display: flex; }
+  .timer-ring-wrap { position: relative; width: 70px; height: 70px; }
+  .timer-svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+  .timer-circle-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 4; }
+  .timer-circle { fill: none; stroke: #ffdd57; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.5s; }
+  .timer-num { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; font-weight: 700; color: #ffdd57; }
+  .timer-label { font-size: 0.75rem; color: rgba(255,255,255,0.4); }
+  .game-btns { display: flex; gap: 10px; width: 100%; max-width: 380px; margin-top: 1rem; padding-bottom: 1rem; }
+  .btn-again {
+    flex: 1; background: linear-gradient(135deg, #ff6bde, #c45cff); border: none;
+    border-radius: 14px; padding: 0.85rem; font-size: 0.95rem; font-weight: 700; color: white; cursor: pointer; transition: transform 0.15s;
+  }
+  .btn-again:active { transform: scale(0.95); }
+  .btn-skip { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 0.85rem 1rem; font-size: 0.95rem; color: rgba(255,255,255,0.65); cursor: pointer; white-space: nowrap; }
+  .btn-skip:hover { background: rgba(255,255,255,0.14); }
+  .confetti-piece { position: fixed; pointer-events: none; border-radius: 2px; animation: confettiFall var(--dur) ease-in var(--delay) forwards; z-index: 999; }
+  @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(80vh) rotate(720deg); opacity: 0; } }
+  .cat-tag-wrap { display: flex; justify-content: center; margin-bottom: 0.4rem; }
+</style>
+
+<div id="app">
+  <!-- NAME SCREEN -->
+  <div class="screen" id="nameScreen">
+    <div class="game-title">🎡 Spin the<br>Consequence</div>
+    <div class="game-subtitle">Add your crew • Spin • Face the truth 💀</div>
+    <div class="input-row">
+      <input type="text" id="nameInput" placeholder="Enter a name..." maxlength="20" />
+      <button class="btn-add" onclick="addName()">+</button>
+    </div>
+    <div class="chips-wrap" id="chipsWrap">
+      <div style="color:rgba(255,255,255,0.2);font-size:0.85rem;width:100%;text-align:center;padding-top:0.5rem">Names appear here...</div>
+    </div>
+    <div class="count-hint" id="countHint">Need at least <span>6</span> players • <span id="addedCount">0</span> added</div>
+    <div class="savage-row" onclick="toggleSavage()" id="savageRow">
+      <div>
+        <div class="savage-label">💀 Chaos Mode</div>
+        <div class="savage-badge">Even more unhinged prompts unlocked</div>
+      </div>
+      <div class="toggle" id="savageToggle"></div>
+    </div>
+    <button class="btn-play" id="playBtn" onclick="startGame()" disabled>LET'S GOOO 🎉</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen hidden" id="gameScreen">
+    <div class="top-bar">
+      <button class="btn-back" onclick="goBack()">← Edit Names</button>
+      <div class="round-badge">Round <span id="roundNum">1</span></div>
+    </div>
+    <div class="spin-area">
+      <div class="spinner-wrap">
+        <div class="spinner-ring" id="ring1"></div>
+        <div class="spinner-ring-2" id="ring2"></div>
+        <button class="spin-btn" id="spinBtn" onclick="doSpin()">
+          <span class="spin-icon">🎡</span>
+          <span>SPIN</span>
+        </button>
+      </div>
+      <div class="result-card" id="resultCard">
+        <div class="result-names" id="resultNames"></div>
+        <div class="result-connector" id="resultConnector">must answer...</div>
+        <div class="result-divider"></div>
+        <div class="cat-tag-wrap"><span class="category-tag" id="categoryTag"></span></div>
+        <div class="action-text" id="resultAction"></div>
+        <div class="timer-wrap" id="timerWrap">
+          <div class="timer-ring-wrap">
+            <svg class="timer-svg" width="70" height="70" viewBox="0 0 70 70">
+              <circle class="timer-circle-bg" cx="35" cy="35" r="30"/>
+              <circle class="timer-circle" id="timerCircle" cx="35" cy="35" r="30" stroke-dasharray="188.5" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-num" id="timerNum">15</div>
+          </div>
+          <div class="timer-label">seconds remaining</div>
+        </div>
+      </div>
+    </div>
+    <div class="game-btns">
+      <button class="btn-again" onclick="doSpin()">🔄 Spin Again</button>
+      <button class="btn-skip" onclick="skipAction()">Skip →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  {
+    name: "Call Them Out",
+    emoji: "💬",
+    color: "#ff6bde",
+    bg: "rgba(255,107,222,0.15)",
+    connector: "must say to them...",
+    actions: [
+      {text: "Say 3 things you hate about them", timed: false},
+      {text: "Say 1 nice thing and 2 suspiciously specific insults", timed: false},
+      {text: "What's their most annoying habit?", timed: false},
+      {text: "What do they do that gives you the ick?", timed: false},
+      {text: "What's something about them that doesn't sit right with you?", timed: false},
+    ]
+  },
+  {
+    name: "Expose Your Thoughts",
+    emoji: "🧠",
+    color: "#c45cff",
+    bg: "rgba(196,92,255,0.15)",
+    connector: "must confess...",
+    actions: [
+      {text: "What was your first negative thought about them?", timed: false},
+      {text: "What do you think they're bad at but won't admit?", timed: false},
+      {text: "If you had to avoid them forever, what's the reason?", timed: false},
+      {text: "What's something you'd never normally tell them?", timed: false},
+      {text: "What vibe do they give that they'd hate hearing?", timed: false},
+    ]
+  },
+  {
+    name: "Say It To Their Face",
+    emoji: "🎤",
+    color: "#57eaff",
+    bg: "rgba(87,234,255,0.12)",
+    connector: "must tell them...",
+    actions: [
+      {text: "Give them a brutally honest review (out loud)", timed: false},
+      {text: "Explain why they would lose in a fight against you", timed: false},
+      {text: "Tell them what role they play in the friend group", timed: false},
+      {text: "What kind of person would they be on a reality show?", timed: false},
+      {text: "Tell them what stereotype they fit and why", timed: false},
+    ]
+  },
+  {
+    name: "Embarrass Yourself",
+    emoji: "🤡",
+    color: "#ffdd57",
+    bg: "rgba(255,221,87,0.12)",
+    connector: "must perform...",
+    actions: [
+      {text: "Roast them for 15 seconds straight — no breaks", timed: true, secs: 15},
+      {text: "Defend why they are actually the problem in every situation", timed: false},
+      {text: "Argue that they are the most replaceable person in the group", timed: false},
+      {text: "Give a dramatic speech about how they've changed", timed: false},
+      {text: "Act like you're exposing them in a YouTube apology video", timed: false},
+    ]
+  },
+  {
+    name: "Power Shift",
+    emoji: "🧃",
+    color: "#57ff8e",
+    bg: "rgba(87,255,142,0.1)",
+    connector: "hands over control...",
+    actions: [
+      {text: "They ask you any question — you must answer honestly", timed: false},
+      {text: "They assign you a new personality for the next round", timed: false},
+      {text: "They rename you and it sticks for the next 10 minutes", timed: false},
+      {text: "They decide who you have to sit next to", timed: false},
+      {text: "They choose your dare if you spin again", timed: false},
+    ]
+  },
+  {
+    name: "Social Damage",
+    emoji: "🧍",
+    color: "#ff8c57",
+    bg: "rgba(255,140,87,0.12)",
+    connector: "must rank and confess...",
+    actions: [
+      {text: "Rank them against everyone here — explain your ranking", timed: false},
+      {text: "Who here are they most similar to? (make it derogatory)", timed: false},
+      {text: "Who would you replace them with and why?", timed: false},
+      {text: "Would you trust them with a secret? Defend your answer", timed: false},
+      {text: "Are they a good friend? Make your case to the group", timed: false},
+    ]
+  },
+  {
+    name: "Weirdly Personal",
+    emoji: "🧠",
+    color: "#ff6b6b",
+    bg: "rgba(255,107,107,0.12)",
+    connector: "must answer about them...",
+    actions: [
+      {text: "What's something about them that genuinely confuses you?", timed: false},
+      {text: "What do you think they're hiding from everyone?", timed: false},
+      {text: "What kind of person do you think they date?", timed: false},
+      {text: "What would their toxic trait be?", timed: false},
+      {text: "What's their most predictable behavior?", timed: false},
+    ]
+  },
+  {
+    name: "Group Chaos",
+    emoji: "💀",
+    color: "#ff4545",
+    bg: "rgba(255,69,69,0.12)",
+    connector: "brings in the whole group...",
+    actions: [
+      {text: "Everyone votes: who likes the other person more?", timed: false},
+      {text: "Group says one word to describe this duo", timed: false},
+      {text: "Everyone raises hand if they agree with the roast", timed: false},
+      {text: "Group decides: who has more aura?", timed: false},
+      {text: "Group votes: who would survive longer in the wild?", timed: false},
+    ]
+  },
+];
+
+const CHAOS_EXTRAS = [
+  {cat: "💀 Chaos Mode", color: "#ff4545", bg: "rgba(255,69,69,0.15)", connector: "must confess...", text: "What's the most unflattering thing you know about them?", timed: false},
+  {cat: "💀 Chaos Mode", color: "#ff4545", bg: "rgba(255,69,69,0.15)", connector: "must answer...", text: "If they were a villain, what's their origin story?", timed: false},
+  {cat: "💀 Chaos Mode", color: "#ff4545", bg: "rgba(255,69,69,0.15)", connector: "must perform...", text: "Imitate them at their most embarrassing — group scores it", timed: false},
+  {cat: "💀 Chaos Mode", color: "#ff4545", bg: "rgba(255,69,69,0.15)", connector: "must confess...", text: "What's the tea you've been holding about them?", timed: false},
+  {cat: "💀 Chaos Mode", color: "#ff4545", bg: "rgba(255,69,69,0.15)", connector: "must say...", text: "What would their ex say about them? Say it out loud.", timed: false},
+];
+
+let names = [];
+let savageMode = false;
+let round = 1;
+let timerInterval = null;
+let isSpinning = false;
+
+const nameInput = document.getElementById('nameInput');
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') addName(); });
+
+function addName() {
+  const val = nameInput.value.trim();
+  if (!val || names.includes(val) || names.length >= 20) return;
+  names.push(val);
+  nameInput.value = '';
+  renderChips();
+  updateHint();
+  nameInput.focus();
+}
+
+function removeName(n) {
+  names = names.filter(x => x !== n);
+  renderChips();
+  updateHint();
+}
+
+function renderChips() {
+  const wrap = document.getElementById('chipsWrap');
+  if (names.length === 0) {
+    wrap.innerHTML = '<div style="color:rgba(255,255,255,0.2);font-size:0.85rem;width:100%;text-align:center;padding-top:0.5rem">Names appear here...</div>';
+    return;
+  }
+  wrap.innerHTML = names.map(n =>
+    `<div class="chip">${n}<span class="chip-x" onclick="removeName('${n.replace(/'/g,"\\'")}')">✕</span></div>`
+  ).join('');
+}
+
+function updateHint() {
+  document.getElementById('addedCount').textContent = names.length;
+  document.getElementById('playBtn').disabled = names.length < 6;
+}
+
+function toggleSavage() {
+  savageMode = !savageMode;
+  document.getElementById('savageToggle').classList.toggle('on', savageMode);
+}
+
+function startGame() {
+  document.getElementById('nameScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  round = 1;
+  document.getElementById('roundNum').textContent = round;
+  document.getElementById('resultCard').classList.remove('visible');
+}
+
+function goBack() {
+  clearTimer();
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('nameScreen').classList.remove('hidden');
+  document.getElementById('resultCard').classList.remove('visible');
+}
+
+function doSpin() {
+  if (isSpinning) return;
+  isSpinning = true;
+  clearTimer();
+  document.getElementById('resultCard').classList.remove('visible');
+
+  const ring1 = document.getElementById('ring1');
+  const ring2 = document.getElementById('ring2');
+  const spinBtn = document.getElementById('spinBtn');
+  ring1.classList.add('spinning');
+  ring2.classList.add('spinning');
+  spinBtn.classList.add('spinning-state');
+  spinBtn.innerHTML = '<span style="font-size:1.8rem">🎡</span><span style="font-size:0.85rem">picking...</span>';
+
+  setTimeout(() => {
+    ring1.classList.remove('spinning');
+    ring2.classList.remove('spinning');
+    spinBtn.classList.remove('spinning-state');
+    spinBtn.innerHTML = '<span class="spin-icon">🎡</span><span>SPIN</span>';
+
+    const shuffled = [...names].sort(() => Math.random() - 0.5);
+    const personA = shuffled[0];
+    const personB = shuffled[1];
+
+    let catObj, action, catName, catColor, catBg, connector;
+
+    if (savageMode && Math.random() < 0.3) {
+      const extra = CHAOS_EXTRAS[Math.floor(Math.random() * CHAOS_EXTRAS.length)];
+      catName = extra.cat;
+      catColor = extra.color;
+      catBg = extra.bg;
+      connector = extra.connector;
+      action = extra;
+    } else {
+      catObj = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
+      action = catObj.actions[Math.floor(Math.random() * catObj.actions.length)];
+      catName = catObj.emoji + ' ' + catObj.name;
+      catColor = catObj.color;
+      catBg = catObj.bg;
+      connector = catObj.connector;
+    }
+
+    document.getElementById('resultNames').textContent = personA + ' + ' + personB;
+    document.getElementById('resultConnector').textContent = connector;
+    document.getElementById('resultAction').textContent = action.text;
+
+    const tag = document.getElementById('categoryTag');
+    tag.textContent = catName;
+    tag.style.color = catColor;
+    tag.style.background = catBg;
+    tag.style.border = '1px solid ' + catColor + '40';
+
+    document.getElementById('resultCard').classList.add('visible');
+
+    if (action.timed && action.secs) {
+      startTimer(action.secs);
+    } else {
+      document.getElementById('timerWrap').classList.remove('visible');
+    }
+
+    confetti();
+    round++;
+    document.getElementById('roundNum').textContent = round;
+    isSpinning = false;
+  }, 1400 + Math.random() * 600);
+}
+
+function skipAction() {
+  clearTimer();
+  document.getElementById('resultCard').classList.remove('visible');
+}
+
+function startTimer(secs) {
+  clearTimer();
+  const wrap = document.getElementById('timerWrap');
+  const numEl = document.getElementById('timerNum');
+  const circle = document.getElementById('timerCircle');
+  const circumference = 188.5;
+  wrap.classList.add('visible');
+  let remaining = secs;
+  numEl.textContent = remaining;
+  circle.style.strokeDashoffset = '0';
+  circle.style.stroke = '#ffdd57';
+  timerInterval = setInterval(() => {
+    remaining--;
+    numEl.textContent = remaining;
+    circle.style.strokeDashoffset = circumference * (1 - remaining / secs);
+    if (remaining <= 5) circle.style.stroke = '#ff4545';
+    if (remaining <= 0) { clearTimer(); numEl.textContent = '✓'; circle.style.stroke = '#57eaff'; }
+  }, 1000);
+}
+
+function clearTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('timerWrap').classList.remove('visible');
+}
+
+function confetti() {
+  const colors = ['#ff6bde','#ffdd57','#57eaff','#c45cff','#ff4545','#57ff8e'];
+  const container = document.getElementById('app');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[Math.floor(Math.random()*colors.length)]};--dur:${1.5+Math.random()*1.5}s;--delay:${Math.random()*0.4}s;transform:rotate(${Math.random()*360}deg);width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>0.5?'50%':'2px'};`;
+    container.appendChild(p);
+    setTimeout(() => p.remove(), 3500);
+  }
+}
+
+updateHint();
+</script>
